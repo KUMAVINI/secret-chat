@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'">
+<title>비밀채팅</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="page">
+
+  <section data-phase="home">
+    <h1>비밀채팅</h1>
+    <p class="lead">대화 내용은 두 사람만 볼 수 있고, 어디에도 저장되지 않습니다.</p>
+    <p class="notice" role="alert"></p>
+
+    <label for="name">내 이름</label>
+    <input id="name" maxlength="20" autocomplete="off" spellcheck="false" placeholder="상대에게 보일 이름">
+
+    <div class="choice">
+      <h2>내가 방을 엽니다</h2>
+      <button id="open" class="primary">방 만들기</button>
+    </div>
+
+    <div class="choice">
+      <h2>초대받았습니다</h2>
+      <textarea id="code" class="code" rows="3" autocomplete="off" spellcheck="false" aria-label="초대 코드" placeholder="받은 초대 코드를 붙여넣으세요"></textarea>
+      <button id="join">들어가기</button>
+    </div>
+
+    <button id="forget" class="link">이 PC에 저장된 토큰 지우기</button>
+  </section>
+
+  <section data-phase="token">
+    <h1>Tailscale 토큰이 필요합니다</h1>
+    <p class="lead">방을 여는 사람만 처음 한 번 하면 됩니다. 들어오는 사람은 계정도 토큰도 필요 없습니다.</p>
+    <p class="notice" role="alert"></p>
+    <ol>
+      <li>관리 페이지에 <strong>채팅에만 쓸 계정</strong>으로 로그인합니다. 초대받은 사람은 이 계정의 네트워크에 들어오게 됩니다.
+        <button id="keys" class="link">관리 페이지 열기</button></li>
+      <li>API access tokens에서 <strong>Generate access token</strong>을 누릅니다.</li>
+      <li>만들어진 토큰을 아래에 붙여넣습니다.</li>
+    </ol>
+    <label for="token">액세스 토큰</label>
+    <input id="token" type="password" autocomplete="off" placeholder="tskey-api-">
+    <p class="hint">토큰은 이 PC에만, 지금 로그인한 윈도우 계정으로 암호화해 저장합니다.</p>
+    <button id="save" class="primary">저장하고 방 만들기</button>
+    <button class="leave">취소</button>
+  </section>
+
+  <section data-phase="warn">
+    <h1>이 계정에 다른 기기가 있습니다</h1>
+    <p class="lead">초대받은 사람은 이 계정의 네트워크에 들어오게 되므로, 아래 기기에도 접속을 시도할 수 있습니다.</p>
+    <ul id="others"></ul>
+    <button id="change" class="primary">채팅 전용 계정으로 바꾸기</button>
+    <button id="risk">위험을 알고 이대로 열기</button>
+    <button class="leave">취소</button>
+  </section>
+
+  <section data-phase="opening">
+    <h1 class="busy">방을 여는 중</h1>
+    <p class="lead">VPN에 연결하고 초대 코드를 만들고 있습니다.</p>
+    <button class="leave">취소</button>
+  </section>
+
+  <section data-phase="waiting">
+    <h1>초대 코드를 상대에게 보내세요</h1>
+    <p class="lead" id="until"></p>
+    <output id="invite" class="code"></output>
+    <button id="copy" class="primary">초대 코드 복사</button>
+    <p class="hint">메신저로 보내면 그 메신저에는 두 사람이 연락한 흔적이 남습니다. 직접 만나서 건네는 것이 가장 안전합니다.</p>
+    <button class="leave">방 닫기</button>
+  </section>
+
+  <section data-phase="request">
+    <h1><span class="peer"></span> 님이 들어오려고 합니다</h1>
+    <p class="lead">전화 등으로 상대의 확인 번호를 물어보세요. 번호가 같으면 중간에 끼어든 사람이 없습니다.</p>
+    <p class="verify"></p>
+    <button id="approve" class="primary">들여보내기</button>
+    <button id="deny">거절</button>
+  </section>
+
+  <section data-phase="joining">
+    <h1 class="busy">방에 들어가는 중</h1>
+    <p class="lead">VPN에 연결하고 방장을 찾고 있습니다.</p>
+    <button class="leave">취소</button>
+  </section>
+
+  <section data-phase="asking">
+    <h1 class="busy">방장의 승인을 기다리는 중</h1>
+    <p class="lead">방장이 확인 번호를 물어보면 아래 번호를 알려 주세요.</p>
+    <p class="verify"></p>
+    <button class="leave">취소</button>
+  </section>
+
+  <section data-phase="over">
+    <h1>대화가 끝났습니다</h1>
+    <p class="notice" role="alert"></p>
+    <button class="leave primary">처음으로</button>
+  </section>
+
+</main>
+
+<div id="chat" hidden>
+  <header>
+    <div>
+      <strong class="peer"></strong>
+      <span>확인 번호 <span class="verify-small"></span></span>
+    </div>
+    <button class="leave" id="quit">나가기</button>
+  </header>
+  <ol id="log" aria-live="polite" aria-label="대화"></ol>
+  <form id="compose">
+    <textarea id="text" rows="1" maxlength="4000" autocomplete="off" spellcheck="false" aria-label="메시지" placeholder="메시지"></textarea>
+    <button class="primary">보내기</button>
+    <p id="trouble" class="notice" role="alert"></p>
+  </form>
+  <div id="ended">
+    <p class="notice" role="alert"></p>
+    <button class="leave primary">대화를 지우고 처음으로</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
